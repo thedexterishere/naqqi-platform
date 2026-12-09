@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { Truck, KeyRound, CheckCircle2, UserX, MapPin, Clock } from "lucide-react";
+import {
+  Truck,
+  KeyRound,
+  CheckCircle2,
+  UserX,
+  MapPin,
+  Clock,
+  Navigation,
+  Phone,
+  User,
+} from "lucide-react";
 
 export default function DriverPortal({ orders, onVerifyPin, onMarkNoShow }) {
   const [pinInputs, setPinInputs] = useState({});
@@ -20,7 +30,7 @@ export default function DriverPortal({ orders, onVerifyPin, onMarkNoShow }) {
               بوابة سائق الشاحنة • تأكيد التسليم عبر PIN
             </h1>
             <p className="text-xs text-[#526b60]">
-              أدخل كود PIN المكون من 4 أرقام لتأكيد إتمام الجولة أو سجّل غياب الزبون
+              توجه إلى موقع الزبون عبر خرائط جوجل، ثم أدخل كود PIN المكون من 4 أرقام أو سجّل الغياب
             </p>
           </div>
         </div>
@@ -38,6 +48,15 @@ export default function DriverPortal({ orders, onVerifyPin, onMarkNoShow }) {
         <div className="space-y-3">
           {orders.map((ord) => {
             const enteredPin = pinInputs[ord.id] || "";
+            const hasCoords =
+              typeof ord.location?.lat === "number" &&
+              typeof ord.location?.lng === "number";
+            const directionsUrl = hasCoords
+              ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
+                  `${ord.location.lat},${ord.location.lng}`
+                )}`
+              : null;
+
             return (
               <div
                 key={ord.id}
@@ -63,6 +82,55 @@ export default function DriverPortal({ orders, onVerifyPin, onMarkNoShow }) {
                   الحجم: <strong className="text-[#0f241c]">{ord.wasteLabel}</strong> • الرقم:{" "}
                   <span className="font-mono">#{ord.id}</span>
                 </div>
+
+                {ord.client && (
+                  <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-emerald-50/50 px-3.5 py-2 text-xs font-bold text-[#0f241c]">
+                    <span className="inline-flex items-center gap-1">
+                      <User className="h-3.5 w-3.5 text-emerald-700" />
+                      {ord.client.fullName}
+                    </span>
+                    {ord.client.phone && (
+                      <span className="inline-flex items-center gap-1" dir="ltr">
+                        <Phone className="h-3.5 w-3.5 text-emerald-700" />
+                        {ord.client.phone}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {(ord.location?.addressNote || hasCoords) && (
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-2">
+                    {ord.location?.addressNote && (
+                      <div className="text-xs font-bold text-[#0f241c]">
+                        وصف الموقع: {ord.location.addressNote}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {hasCoords ? (
+                        <span className="font-mono text-xs text-[#526b60]" dir="ltr">
+                          GPS: {ord.location.lat}, {ord.location.lng}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-amber-800">
+                          لم يُرفق إحداثي GPS، اعتمد على البلدية والوصف أعلاه.
+                        </span>
+                      )}
+
+                      {directionsUrl && (
+                        <a
+                          href={directionsUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-naqqi inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold"
+                        >
+                          <Navigation className="h-3.5 w-3.5" />
+                          <span>الذهاب إلى موقع الزبون</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {ord.note && (
                   <div className="rounded-2xl border border-emerald-900/10 bg-[#f9fcfa] px-3.5 py-2 text-xs text-[#0f241c]">

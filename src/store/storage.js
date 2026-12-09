@@ -5,44 +5,58 @@ const STORAGE_KEYS = {
   POINTS: "naqqi_green_points_v1",
 };
 
-export function getUsers() {
+export function readValue(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || "[]");
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw === undefined) return fallback;
+    return JSON.parse(raw);
   } catch {
-    return [];
+    return fallback;
   }
+}
+
+export function writeValue(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // تجاهل أخطاء التخزين في حال امتلاء المساحة أو منع التخزين
+  }
+}
+
+export function getUsers() {
+  return readValue(STORAGE_KEYS.USERS, []);
 }
 
 export function saveUsers(users) {
-  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+  writeValue(STORAGE_KEYS.USERS, users);
 }
 
 export function getCurrentUser() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || "null");
-  } catch {
-    return null;
-  }
+  return readValue(STORAGE_KEYS.CURRENT_USER, null);
 }
 
 export function setCurrentUser(user) {
   if (!user) {
-    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    try {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    } catch {
+      // تجاهل الخطأ
+    }
   } else {
-    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    writeValue(STORAGE_KEYS.CURRENT_USER, user);
   }
 }
 
 export function registerClient({ fullName, phone, password, municipality, addressNote }) {
   const users = getUsers();
-  const cleanPhone = phone.trim();
+  const cleanPhone = (phone || "").trim();
   const exists = users.find((u) => u.phone === cleanPhone);
   if (exists) {
     return { ok: false, error: "رقم الهاتف مسجل مسبقاً. جرّب تسجيل الدخول." };
   }
   const newUser = {
     id: "USR-" + Date.now().toString().slice(-6),
-    fullName: fullName.trim(),
+    fullName: (fullName || "").trim(),
     phone: cleanPhone,
     password,
     municipality,
@@ -57,7 +71,7 @@ export function registerClient({ fullName, phone, password, municipality, addres
 
 export function loginClient({ phone, password }) {
   const users = getUsers();
-  const cleanPhone = phone.trim();
+  const cleanPhone = (phone || "").trim();
   const user = users.find((u) => u.phone === cleanPhone && u.password === password);
   if (!user) {
     return { ok: false, error: "رقم الهاتف أو كلمة المرور غير صحيحة." };
@@ -67,27 +81,19 @@ export function loginClient({ phone, password }) {
 }
 
 export function getOrders() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) || "[]");
-  } catch {
-    return [];
-  }
+  return readValue(STORAGE_KEYS.ORDERS, []);
 }
 
 export function saveOrders(orders) {
-  localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+  writeValue(STORAGE_KEYS.ORDERS, orders);
 }
 
 export function getGreenPoints() {
-  try {
-    return Number(localStorage.getItem(STORAGE_KEYS.POINTS) || "120");
-  } catch {
-    return 120;
-  }
+  return Number(readValue(STORAGE_KEYS.POINTS, 120));
 }
 
 export function setGreenPoints(points) {
-  localStorage.setItem(STORAGE_KEYS.POINTS, String(points));
+  writeValue(STORAGE_KEYS.POINTS, Number(points));
 }
 
 export function buildGoogleMapsUrl(lat, lng) {

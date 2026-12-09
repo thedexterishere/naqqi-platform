@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
+    background-color: #f6faf8;
+    color: #0f241c;
+    direction: rtl;
+  }
+}
+
+.btn-naqqi {
+  background-color: #15803d;
+  color: #ffffff;
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+
+.btn-naqqi:hover {
+  background-color: #166534;
+}
+
+.btn-naqqi:active,
+.btn-naqqi.is-active {
+  background-color: #064e3b;
+  color: #ffffff;
+}

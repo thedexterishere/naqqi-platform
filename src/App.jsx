@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, X } from "lucide-react";
 import TopNav from "./components/TopNav";
+import LandingAndAuth from "./components/LandingAndAuth";
 import ClientPortal from "./components/ClientPortal";
 import DriverPortal from "./components/DriverPortal";
 import AdminPortal from "./components/AdminPortal";
-import { readValue, writeValue } from "./store/storage";
+import { readValue, writeValue, getCurrentUser, setCurrentUser } from "./store/storage";
 
 const STORAGE_KEYS = {
   role: "naqqi_v3_role",
@@ -16,8 +17,9 @@ const STORAGE_KEYS = {
 
 export default function App() {
   const [activeRole, setActiveRole] = useState(() =>
-    readValue(STORAGE_KEYS.role, "client")
+    readValue(STORAGE_KEYS.role, "home")
   );
+  const [currentUser, setCurrentUserState] = useState(() => getCurrentUser());
   const [orders, setOrders] = useState(() =>
     readValue(STORAGE_KEYS.orders, [])
   );
@@ -56,8 +58,34 @@ export default function App() {
     setToast(message);
   }
 
+  function handleAuthSuccess(user) {
+    setCurrentUser(user);
+    setCurrentUserState(user);
+    notify(`مرحباً بك يا ${user.fullName} في منصة نَقِّي.`);
+    setActiveRole("client");
+  }
+
+  function handleLogout() {
+    setCurrentUser(null);
+    setCurrentUserState(null);
+    notify("تم تسجيل الخروج من الحساب.");
+    setActiveRole("home");
+  }
+
   function handleCreateOrder(newOrder, earnedPoints) {
-    setOrders((prev) => [newOrder, ...prev]);
+    const enrichedOrder = {
+      ...newOrder,
+      client: newOrder.client || (currentUser
+        ? {
+            id: currentUser.id,
+            fullName: currentUser.fullName,
+            phone: currentUser.phone,
+            municipality: currentUser.municipality,
+            addressNote: currentUser.addressNote,
+          }
+        : null),
+    };
+    setOrders((prev) => [enrichedOrder, ...prev]);
     if (earnedPoints > 0) {
       setGreenPoints((prev) => prev + earnedPoints);
     }
@@ -109,7 +137,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#f6faf8] text-[#0f241c] pb-12">
-      <TopNav activeRole={activeRole} onSelectRole={setActiveRole} />
+      <TopNav
+        activeRole={activeRole}
+        onSelectRole={setActiveRole}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
 
       <main className="mx-auto max-w-5xl px-4 pt-5">
         {toast && (
@@ -129,9 +162,18 @@ export default function App() {
           </div>
         )}
 
+        {activeRole === "home" && (
+          <LandingAndAuth
+            currentUser={currentUser}
+            onAuthSuccess={handleAuthSuccess}
+            onStartOrdering={() => setActiveRole("client")}
+          />
+        )}
+
         {activeRole === "client" && (
           <ClientPortal
             orders={orders}
+            currentUser={currentUser}
             greenPoints={greenPoints}
             activePackageId={activePackageId}
             isPaused={isPaused}

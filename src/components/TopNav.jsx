@@ -34,8 +34,8 @@ export default function TopNav({
             </div>
             <p className="text-xs text-[#526b60]">
               {currentUser
-                ? `الحساب النشط: ${currentUser.fullName}`
-                : "منصة ذكية لجمع النفايات المجدول والفرز البيئي"}
+                ? `حساب الزبون: ${currentUser.fullName}`
+                : "سجّل دخولك أو أنشئ حساباً للبدء كزبون"}
             </p>
           </div>
         </button>

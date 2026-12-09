@@ -3,11 +3,22 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    direction: rtl;
+  }
+
   body {
     font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
     background-color: #f6faf8;
     color: #0f241c;
-    direction: rtl;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  svg:not([class*="w-"]):not([class*="h-"]) {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
   }
 }
 

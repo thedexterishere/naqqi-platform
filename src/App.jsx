@@ -5,7 +5,12 @@ import LandingAndAuth from "./components/LandingAndAuth";
 import ClientPortal from "./components/ClientPortal";
 import DriverPortal from "./components/DriverPortal";
 import AdminPortal from "./components/AdminPortal";
-import { readValue, writeValue, getCurrentUser, setCurrentUser } from "./store/storage";
+import {
+  readValue,
+  writeValue,
+  getCurrentUser,
+  setCurrentUser,
+} from "./store/storage";
 
 const STORAGE_KEYS = {
   role: "naqqi_v3_role",
@@ -16,10 +21,13 @@ const STORAGE_KEYS = {
 };
 
 export default function App() {
-  const [activeRole, setActiveRole] = useState(() =>
-    readValue(STORAGE_KEYS.role, "home")
-  );
   const [currentUser, setCurrentUserState] = useState(() => getCurrentUser());
+  const [activeRole, setActiveRole] = useState(() => {
+    const user = getCurrentUser();
+    const savedRole = readValue(STORAGE_KEYS.role, "home");
+    if (savedRole === "client" && !user) return "home";
+    return savedRole;
+  });
   const [orders, setOrders] = useState(() =>
     readValue(STORAGE_KEYS.orders, [])
   );
@@ -58,6 +66,15 @@ export default function App() {
     setToast(message);
   }
 
+  function handleSelectRole(nextRole) {
+    if (nextRole === "client" && !currentUser) {
+      setActiveRole("home");
+      notify("يرجى تسجيل الدخول أو إنشاء حساب جديد أولاً للوصول إلى واجهة الزبون.");
+      return;
+    }
+    setActiveRole(nextRole);
+  }
+
   function handleAuthSuccess(user) {
     setCurrentUser(user);
     setCurrentUserState(user);
@@ -68,22 +85,24 @@ export default function App() {
   function handleLogout() {
     setCurrentUser(null);
     setCurrentUserState(null);
-    notify("تم تسجيل الخروج من الحساب.");
     setActiveRole("home");
+    notify("تم تسجيل الخروج. يرجى تسجيل الدخول أو إنشاء حساب للدخول إلى واجهة الزبون.");
   }
 
   function handleCreateOrder(newOrder, earnedPoints) {
     const enrichedOrder = {
       ...newOrder,
-      client: newOrder.client || (currentUser
-        ? {
-            id: currentUser.id,
-            fullName: currentUser.fullName,
-            phone: currentUser.phone,
-            municipality: currentUser.municipality,
-            addressNote: currentUser.addressNote,
-          }
-        : null),
+      client:
+        newOrder.client ||
+        (currentUser
+          ? {
+              id: currentUser.id,
+              fullName: currentUser.fullName,
+              phone: currentUser.phone,
+              municipality: currentUser.municipality,
+              addressNote: currentUser.addressNote,
+            }
+          : null),
     };
     setOrders((prev) => [enrichedOrder, ...prev]);
     if (earnedPoints > 0) {
@@ -135,11 +154,14 @@ export default function App() {
     notify("تم استبدال 500 نقطة خضراء بجولة رفع مجانية بقيمة 50 دج.");
   }
 
+  const showClientPortal = activeRole === "client" && Boolean(currentUser);
+  const showLanding = activeRole === "home" || (activeRole === "client" && !currentUser);
+
   return (
     <div className="min-h-screen bg-[#f6faf8] text-[#0f241c] pb-12">
       <TopNav
         activeRole={activeRole}
-        onSelectRole={setActiveRole}
+        onSelectRole={handleSelectRole}
         currentUser={currentUser}
         onLogout={handleLogout}
       />
@@ -162,15 +184,21 @@ export default function App() {
           </div>
         )}
 
-        {activeRole === "home" && (
+        {showLanding && (
           <LandingAndAuth
             currentUser={currentUser}
             onAuthSuccess={handleAuthSuccess}
-            onStartOrdering={() => setActiveRole("client")}
+            onStartOrdering={() => {
+              if (!currentUser) {
+                notify("أكمل تسجيل الدخول أو إنشاء الحساب أولاً للدخول إلى واجهة الزبون.");
+                return;
+              }
+              setActiveRole("client");
+            }}
           />
         )}
 
-        {activeRole === "client" && (
+        {showClientPortal && (
           <ClientPortal
             orders={orders}
             currentUser={currentUser}
